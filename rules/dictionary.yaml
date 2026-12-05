@@ -1,0 +1,66 @@
+# Field-name dictionary shared by every language. Entries match whole words of an identifier,
+# key or tag (camelCase and snake_case are split into words, plurals are folded):
+#   password  matches  $userPassword, user_password, passwords
+#   pan       matches  card_pan, PAN            but not  company, span
+#   card_number (two words) matches cardNumber and user_card_number
+annotation: sensitive              # PHP: @sensitive docblock tag / #[Sensitive] attribute
+marker: privatekiller:sensitive    # Go: comment marker above a struct field or type
+
+# Match anywhere in the identifier (as whole words)
+contains:
+  - password
+  - passwd
+  - secret
+  - token
+  - api_key
+  - apikey
+  - card_number
+  - cardnumber
+  - cardnum
+  - pan
+  - cvv
+  - cvc
+  - expiry
+  - iban
+  - ssn
+  - passport
+  - credential
+  - private_key
+  - privatekey
+  - authorization
+  - session_id
+  - sessionid
+  - email
+  - phone
+  - cookie
+  - bearer
+  - jwt
+  - request_body
+  - response_body
+  # a bare `address` is a network address in most Go code; postal addresses are named as such
+  - billing_address
+  - shipping_address
+  - home_address
+  - street_address
+  - postal_address
+  - mailing_address
+  - cardholder
+  - cardholdername
+  - card_holder
+  - cardserial
+  - card_serial
+  - cardpin
+  - card_pin
+  - cvn
+  - exp_date
+  - expdate
+
+# Match only when the whole identifier is exactly this word (too short or generic otherwise)
+exact:
+  - pwd
+  - pin
+  - otp
+  - cc
+  - mobile
+  - dob
+  - birthdate

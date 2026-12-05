@@ -1,0 +1,62 @@
+[project]
+name = "privatekiller"
+version = "0.1.0"
+description = "Static analysis for sensitive data leaking into logs (PHP, Go, TypeScript and JavaScript)"
+requires-python = ">=3.11"
+dependencies = [
+    # <0.26: py-tree-sitter 0.26.0 corrupts the heap when start_point is read on nodes from
+    # `children` while other nodes are freed (segfault reproduced on macOS and in the CI image).
+    "tree-sitter>=0.23,<0.26",
+    "tree-sitter-php>=0.23",
+    "tree-sitter-go>=0.23",
+    "tree-sitter-typescript>=0.23",
+    "pyyaml>=6.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0", "ruff>=0.16"]
+
+[project.scripts]
+privatekiller = "privatekiller.cli:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/privatekiller"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"rules" = "privatekiller/_rules"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+# complexity <= 10, <= 5 parameters, <= 25 statements, guard clauses, no magic numbers,
+# no boolean positional flags, no commented-out code, intention-revealing names.
+[tool.ruff]
+line-length = 110
+target-version = "py311"
+src = ["src", "tests", "scripts"]
+
+[tool.ruff.lint]
+select = ["E", "W", "F", "I", "N", "UP", "B", "C4", "C90", "SIM", "PL", "RET", "ARG", "ERA", "FBT", "T20", "PIE", "RUF"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 10
+
+[tool.ruff.lint.pylint]
+max-args = 5
+max-positional-args = 5
+max-branches = 10
+max-statements = 25
+max-returns = 6
+
+[tool.ruff.lint.per-file-ignores]
+# Tests assert on literal contract values and embed one-line PHP fixtures.
+"tests/**" = ["PLR2004", "ARG", "FBT", "PLR0913", "PLR0917", "PLR0915", "PLR0912", "C901", "E501"]
+# The CLIs are process boundaries; printing to stdout/stderr is their job.
+"src/privatekiller/cli.py" = ["T201"]
+"src/privatekiller/scheduled.py" = ["T201"]
+"scripts/**" = ["T201", "PLR0913", "PLR0917", "PLR0915", "C901"]
+"docs/manual/tools/**" = ["T201"]

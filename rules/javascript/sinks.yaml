@@ -1,0 +1,36 @@
+# TypeScript and JavaScript logging sinks (.ts, .tsx, .js, .jsx, .mjs, .cjs).
+#   kind:      function (a plain call `log(...)`) | method (`console.log(...)`, `this.logger.info(...)`)
+#   receivers: trailing identifier words of the object the method is called on
+#   all_args:  every argument is logged; objects are read key by key
+#   severity:  console output stays on the user's machine or in a process's stdout (medium);
+#              loggers and error trackers ship it to log storage or a third party (high)
+# `new Error(...)` and every class whose name ends in Error or Exception are reported where their
+# message is built, like PHP exceptions.
+language: javascript
+sinks:
+  - id: console
+    kind: method
+    names: [log, info, warn, error, debug, trace, dir, dirxml, table, group, groupCollapsed, assert]
+    receivers: [console]
+    all_args: true
+    severity: medium
+
+  - id: process-stream
+    kind: method
+    names: [write]
+    receivers: [stdout, stderr]
+    all_args: true
+    severity: medium
+
+  - id: logger
+    # winston, pino, bunyan, log4js, loglevel, consola, NestJS Logger
+    kind: method
+    names: [log, trace, debug, verbose, silly, info, http, notice, warn, warning, error, fatal, crit, critical, alert, emerg]
+    receivers: [logger, log, winston, pino, bunyan, consola, log4js, loglevel]
+    all_args: true
+
+  - id: sentry
+    kind: method
+    names: [captureMessage, captureException, captureEvent, setUser, setExtra, setExtras, setContext, setTag, setTags, addBreadcrumb]
+    receivers: [sentry, scope]
+    all_args: true

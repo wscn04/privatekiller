@@ -1,0 +1,55 @@
+# TypeScript and JavaScript source rules.
+#   script_pass_through:         functions and static methods whose result keeps their arguments' data
+#   script_pass_through_methods: methods whose result keeps the data of the value they are called on
+#                                (and of their arguments): `email.trim()`, `users.map(u => u.email)`
+#   script_getters:              methods whose string argument names the value they return
+#   script_request_objects:      trailing words of an object that is an HTTP request
+#   script_request_properties:   properties of a request that hold raw request data as a whole
+script_pass_through:
+  - String
+  - JSON.stringify
+  - encodeURIComponent
+  - encodeURI
+  - escape
+  - btoa
+  - Buffer.from
+  - Array.from
+  - Object.values
+  - Object.entries
+  - Object.assign
+  - util.format
+  - util.inspect
+  - format
+  - inspect
+script_pass_through_methods:
+  - toString
+  - toJSON
+  - valueOf
+  - toLowerCase
+  - toUpperCase
+  - toLocaleLowerCase
+  - toLocaleUpperCase
+  - trim
+  - trimStart
+  - trimEnd
+  - normalize
+  - concat
+  - join
+  - map
+  - flatMap
+  - filter
+  - find
+  - flat
+  - reverse
+  - sort
+  - padStart
+  - padEnd
+script_getters:
+  - get
+  - getAll
+  - getItem
+  - getHeader
+  - header
+  - param
+script_request_objects: [req, request, event]
+script_request_properties: [body, rawBody, headers, rawHeaders, cookies, signedCookies]

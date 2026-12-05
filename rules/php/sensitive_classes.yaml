@@ -1,0 +1,15 @@
+# Classes whose instances are sensitive as a whole. Short names, matched
+# against `new Foo(...)` and typed parameters / properties (Foo $x).
+classes:
+  - CreditCard
+  - Card
+  - PaymentMethod
+  - PaymentRequest
+  - CardHolder
+  - BankAccount
+  - User
+  - Customer
+  - Credentials
+  - AccessToken
+  - Request
+  - ServerRequest

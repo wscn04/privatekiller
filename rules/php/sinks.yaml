@@ -1,0 +1,55 @@
+# Logging sinks. Each entry describes where data can flow into a log.
+#   kind:        function | method | static
+#   names:       function / method names that write to the log
+#   receivers:   trailing identifier words (camelCase/snake_case), "*" = any expression
+#   message_arg: index of the message argument (string, concat, interpolation)
+#   context_arg: index of the context array (Monolog / PSR-3 style)
+#   all_args:    every argument is considered a sink (var_dump style)
+sinks:
+  - id: psr3
+    kind: method
+    names: [emergency, alert, critical, error, warning, notice, info, debug]
+    receivers: [logger, log, monologger]
+    message_arg: 0
+    context_arg: 1
+
+  - id: psr3-level
+    kind: method
+    names: [log, addRecord]
+    receivers: [logger, log, monologger]
+    message_arg: 1
+    context_arg: 2
+
+  - id: laravel-log-facade
+    kind: static
+    names: [emergency, alert, critical, error, warning, notice, info, debug]
+    receivers: [Log]
+    message_arg: 0
+    context_arg: 1
+
+  - id: laravel-log-level
+    kind: static
+    names: [log]
+    receivers: [Log]
+    message_arg: 1
+    context_arg: 2
+
+  - id: php-builtin-dump
+    kind: function
+    names: [var_dump, print_r, var_export, error_log, syslog, debug_zval_refcount]
+    all_args: true
+
+  - id: exception-message
+    # `new \Exception("... $card")` -- handled specially in analyzer (object_creation_expression)
+    kind: static
+    names: [__construct]
+    receivers: [Exception, Error, Throwable]
+    message_arg: 0
+
+  - id: laravel-log-helper
+    # Laravel helpers: logger($message, $context) and info($message, $context);
+    # logger()->info(...) matches psr3 through the helper's name
+    kind: function
+    names: [logger, info]
+    message_arg: 0
+    context_arg: 1

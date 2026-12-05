@@ -1,0 +1,164 @@
+# Go source rules.
+#   sensitive_types:    short struct names whose values are sensitive as a whole
+#   accessors:          fields / methods that expose raw request data
+#   getters:            methods whose string argument names the value (`r.Header.Get("Authorization")`)
+#   pass_through:       functions that keep their arguments' data (`fmt.Sprintf`, `io.ReadAll`);
+#                       a pass-through method also keeps its receiver's data (`builder.String()`)
+#   source_functions:   package-level calls that return raw request or process data
+#   request_fields:     fields that are raw data on a request object only
+#   field_constructors: zap.String-style (key, value) builders that carry text or objects;
+#                       scalar builders (zap.Int, zap.Bool, zap.Duration) are deliberately absent
+sensitive_types:
+  - Request
+  - Header
+  - Cookie
+  - Credentials
+  - Claims
+  - CreditCard
+  - Card
+  - PaymentMethod
+  - Customer
+  - User
+  - Cmder              # go-redis: String() prints the command with its arguments and cached values
+
+accessors:
+  - Body
+  - Header
+  - Headers
+  - Cookies
+  - Cookie
+  - RawQuery
+  - Form
+  - PostForm
+  - MultipartForm
+  - Trailer
+  - RequestURI
+  - Authorization
+  - GetRawData         # gin: the raw request body
+  - Request            # gin's c.Request, http.Response.Request: the whole request
+  - FormParams         # echo: every form parameter
+  - QueryParams        # echo: every query parameter
+  - GetReqHeaders      # fiber: every request header
+  - Query              # net/url: r.URL.Query() is every query parameter; with a key it is a getter
+  - BasicAuth          # user, password, ok
+
+getters:
+  - Get
+  - GetHeader
+  - Query
+  - DefaultQuery
+  - PostForm
+  - DefaultPostForm
+  - FormValue
+  - Param
+  - Getenv
+  - LookupEnv
+  - GetString
+  - Value
+  - PostFormValue
+  - Values             # Header.Values("Authorization")
+  - MustGet            # gin: request-scoped value by name
+  - GetQuery           # gin: (value, present)
+  - GetPostForm        # gin: (value, present)
+  - QueryParam         # echo
+  - URLParam           # chi.URLParam(r, "name")
+
+pass_through:
+  - Sprintf
+  - Sprint
+  - Sprintln
+  - Marshal
+  - MarshalIndent
+  - ReadAll
+  - TrimSpace
+  - ToLower
+  - ToUpper
+  - Join
+  - Format
+  - Bytes
+  - NopCloser
+  - append
+  - String             # as a method: builder.String(), buffer.String(), cmd.String()
+  - Clone
+  # Write* / Fprint* into a buffer are container writes, tracked by the Go parser, not pass-through:
+  # `err := w.Write(row)` returns an error, not the row.
+  # encodings are reversible, so they carry the value
+  - EncodeToString
+  - Quote
+  - QuoteToASCII
+  # string surgery keeps the rest of the value
+  - Replace
+  - ReplaceAll
+  - ReplaceAllString
+  - Split
+  - SplitN
+  - SplitAfter
+  - Fields
+  - Trim
+  - TrimPrefix
+  - TrimSuffix
+  - TrimLeft
+  - TrimRight
+  - Title
+  - Cut
+  - CutPrefix
+  - CutSuffix
+
+# Fields that are raw data only on *http.Request (or gin's c.Request); elsewhere the name is common.
+request_fields:
+  - URL                # the full request URL, query string included
+
+source_functions:
+  - DumpRequest        # net/http/httputil: the whole request, body included
+  - DumpRequestOut
+  - DumpResponse
+  - Environ            # os: every environment variable, secrets included
+  - FromIncomingContext  # gRPC metadata: authorization and cookies of the call
+  - FromOutgoingContext
+
+# Methods by which a type takes control of its own log representation. A value of such a type
+# is not reported when logged as a whole by a logger that calls the method (`honors` in
+# rules/go/sinks.yaml; slog.LogValuer supports masking).
+# Other loggers format the raw value, and reading one of its fields directly is always reported. MarshalJSON is
+# deliberately absent: it shapes JSON for every consumer, not only logs, and rarely masks.
+# Each with the signature of its interface: a method of the same name with another signature
+# (`LogValue() string`) implements nothing and masks nothing.
+self_masking_methods:
+  LogValue: {parameters: [], result: slog.Value}  # slog.LogValuer
+  MarshalLogObject: {parameters: [zapcore.ObjectEncoder], result: error}  # zapcore.ObjectMarshaler
+
+# Field builders that encode their value through a self-masking method: zap's Any, Object and Inline
+# use zapcore.ObjectMarshaler, slog.Any and the values of slog.Group resolve slog.LogValuer. A `[]`
+# prefix means each element of a slice: zap.Objects encodes elements, while zap.Any or slog.Any of a
+# slice does not, because the slice itself has no such method. zap.Reflect (reflection), Stringer
+# (String) and the text builders call neither, and zap never calls LogValue.
+masking_constructors:
+  zap.Any: [MarshalLogObject]
+  zap.Object: [MarshalLogObject]
+  zap.Inline: [MarshalLogObject]
+  zap.Objects: ["[]MarshalLogObject"]
+  zap.ObjectValues: ["[]MarshalLogObject"]
+  slog.Any: [LogValue]
+  slog.Group: [LogValue]
+
+# Builders that nest fields: every field inside is a logged value, analysed with its own builder.
+group_constructors:
+  - slog.Group
+  - zap.Dict
+
+field_constructors:
+  - String
+  - Any
+  - Reflect
+  - Strings
+  - ByteString
+  - Binary
+  - Stringer
+  - Object
+  - Error
+  - Errors
+  - NamedError
+  - Array
+  - Inline
+  - Dict
+  - Group

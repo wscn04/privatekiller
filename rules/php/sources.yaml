@@ -1,0 +1,74 @@
+# PHP source rules (names compare case-insensitively).
+#   pass_through:      functions whose result keeps their arguments' data
+#   superglobals:      the raw request and process data PHP exposes as variables
+#   request_receivers: trailing words of an object that is a request (`$request`, `$request->headers`)
+#   request_accessors: methods of a request object that return raw data as a whole
+#   request_getters:   methods whose string argument names the value (`$request->input('password')`)
+#   function_getters:  functions whose string argument names the value (`getenv('DB_PASSWORD')`)
+pass_through:
+  - sprintf
+  - vsprintf
+  - json_encode
+  - serialize
+  - print_r            # with `true`, returns the dump
+  - var_export         # with `true`, returns the dump
+  - implode
+  - join
+  - array_merge
+  - array_merge_recursive
+  - array_replace
+  - array_values
+  - base64_encode      # encodings are reversible
+  - bin2hex
+  - urlencode
+  - rawurlencode
+  - http_build_query
+  - htmlspecialchars
+  - htmlentities
+  - strip_tags
+  - strtolower
+  - strtoupper
+  - trim
+  - ltrim
+  - rtrim
+  - substr
+  - str_replace
+  - strval
+
+superglobals:
+  - $_GET
+  - $_POST
+  - $_REQUEST
+  - $_COOKIE
+  - $_SERVER
+  - $_FILES
+  - $_ENV
+
+request_receivers: [request, req, headers, query, cookies, server, files, attributes]
+
+request_accessors:
+  - all
+  - input
+  - getContent
+  - toArray
+  - json
+  - getParsedBody
+  - getQueryParams
+  - getCookieParams
+  - getHeaders
+  - getServerParams
+  - getBody
+  - getUploadedFiles
+
+request_getters:
+  - input
+  - get
+  - query
+  - post
+  - cookie
+  - header
+  - server
+  - getHeader
+  - getHeaderLine
+
+function_getters: [getenv, env, config, ini_get]

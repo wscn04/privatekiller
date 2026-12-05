@@ -1,0 +1,262 @@
+# Go logging sinks shared by zap, logrus, slog and the standard library.
+#   kind:        function | method | package   (package = qualified call on an imported package)
+#   receivers:   trailing identifier words of the call chain's root (`scopedLogger` ends in `logger`)
+#   message_arg: index of the message / format string
+#   values_from: every argument at or after this index is a logged value; `zap.String("k", v)`-style
+#                builders (rules/go/sources.yaml field_constructors) are split into key and value
+#   pairs_from:  alternating key, value arguments (slog, zap sugar `Infow`)
+#   key_arg / value_arg: `WithField(key, value)`
+#   context_arg: a map or struct literal of fields (`WithFields(logrus.Fields{...})`)
+#   writer_arg / writers: `fmt.Fprintf(w, ...)` is a sink only when `w` ends in one of `writers`
+#   honors:      self-masking methods (rules/go/sources.yaml self_masking_methods) the logger calls on a
+#                value passed to it directly, each with the receivers it applies to ('*' = any): slog
+#                calls LogValue, zap's sugared pairs MarshalLogObject. Values wrapped in a field builder
+#                follow the builder instead (masking_constructors in rules/go/sources.yaml)
+language: go
+sinks:
+  - id: go-logger
+    kind: method
+    names: [Debug, Info, Warn, Warning, Error, Fatal, Panic, DPanic, Print, Debugln, Infoln, Warnln, Errorln, Println, Fatalln]
+    receivers: [logger, log, entry, logrus, zap, sugar, scoped, glog, klog]
+    message_arg: 0
+    values_from: 1
+
+  - id: go-logger-format
+    kind: method
+    names: [Debugf, Infof, Warnf, Warningf, Errorf, Fatalf, Panicf, Printf]
+    receivers: [logger, log, entry, logrus, zap, sugar, scoped, glog, klog]
+    message_arg: 0
+    values_from: 1
+
+  - id: go-logger-pairs
+    kind: method
+    names: [Debugw, Infow, Warnw, Errorw, Fatalw, Panicw, DPanicw]
+    receivers: [logger, log, sugar, slog]
+    honors: {MarshalLogObject: ['*']}
+    message_arg: 0
+    pairs_from: 1
+
+  - id: go-logger-context-pairs
+    kind: method
+    names: [DebugContext, InfoContext, WarnContext, ErrorContext]
+    receivers: [logger, log, slog]
+    honors: {LogValue: ['*']}
+    message_arg: 1
+    pairs_from: 2
+
+  - id: go-logger-field
+    kind: method
+    names: [WithField]
+    receivers: [logger, log, entry, logrus, scoped]
+    message_arg: null
+    key_arg: 0
+    value_arg: 1
+
+  - id: go-logger-fields
+    kind: method
+    names: [WithFields, With]
+    receivers: [logger, log, entry, logrus, zap, sugar, scoped]
+    honors: {LogValue: [slog]}
+    message_arg: null
+    context_arg: 0
+    values_from: 0
+
+  - id: logrus-package
+    # logrus' package-level logger: logrus.Info(args...), logrus.Infof(format, args...)
+    kind: package
+    names: [Debug, Info, Warn, Warning, Error, Fatal, Panic, Print, Trace,
+            Debugf, Infof, Warnf, Warningf, Errorf, Fatalf, Panicf, Printf, Tracef,
+            Debugln, Infoln, Warnln, Errorln, Fatalln, Panicln, Println, Traceln]
+    receivers: [logrus]
+    message_arg: null
+    values_from: 0
+
+  - id: logrus-package-field
+    kind: package
+    names: [WithField]
+    receivers: [logrus]
+    message_arg: null
+    key_arg: 0
+    value_arg: 1
+
+  - id: logrus-package-fields
+    kind: package
+    names: [WithFields]
+    receivers: [logrus]
+    message_arg: null
+    context_arg: 0
+    values_from: 0
+
+  - id: slog-logger
+    # a *slog.Logger value: logger.Info(msg, key, value, ...)
+    kind: method
+    names: [Debug, Info, Warn, Error]
+    receivers: [slog]
+    honors: {LogValue: ['*']}
+    message_arg: 0
+    pairs_from: 1
+
+  - id: zerolog-field
+    # zerolog: fields are chained on the event, log.Info().Str("k", v).Msg("m")
+    kind: method
+    names: [Str, Strs, Interface, Any, Bytes, Hex, RawJSON, Stringer, Stringers, Object]
+    receivers: [zerolog, log, logger]
+    message_arg: null
+    key_arg: 0
+    value_arg: 1
+
+  - id: zerolog-fields
+    kind: method
+    names: [Fields]
+    receivers: [zerolog, log, logger]
+    message_arg: null
+    context_arg: 0
+    values_from: 0
+
+  - id: zerolog-message
+    kind: method
+    names: [Msg, Msgf]
+    receivers: [zerolog, log, logger]
+    message_arg: 0
+    values_from: 1
+
+  - id: go-kit-log
+    # go-kit/log: level.Info(logger).Log("msg", "x", "key", value); a plain `logger.Log` is left to
+    # the evidence of its type, because *slog.Logger.Log has a different shape
+    kind: method
+    names: [Log]
+    receivers: [level, kitlog]
+    message_arg: null
+    pairs_from: 0
+
+  - id: slog-logger-log
+    # *slog.Logger.Log(ctx, level, msg, args...) / LogAttrs(ctx, level, msg, attrs...)
+    kind: method
+    names: [Log, LogAttrs]
+    receivers: [slog]
+    honors: {LogValue: ['*']}
+    message_arg: 2
+    pairs_from: 3
+
+  - id: glog-package
+    # glog / klog package functions; klog's InfoS / ErrorS take key/value pairs after the message
+    kind: package
+    names: [Info, Infof, Infoln, Warning, Warningf, Warningln, Error, Errorf, Errorln, Fatal, Fatalf, Fatalln, InfoS, ErrorS]
+    receivers: [glog, klog]
+    message_arg: null
+    values_from: 0
+
+  - id: slog
+    kind: package
+    names: [Debug, Info, Warn, Error]
+    receivers: [slog]
+    honors: {LogValue: ['*']}
+    message_arg: 0
+    pairs_from: 1
+
+  - id: slog-context
+    kind: package
+    names: [DebugContext, InfoContext, WarnContext, ErrorContext]
+    receivers: [slog]
+    honors: {LogValue: ['*']}
+    message_arg: 1
+    pairs_from: 2
+
+  - id: std-log
+    kind: package
+    names: [Print, Printf, Println, Fatal, Fatalf, Fatalln, Panic, Panicf, Panicln]
+    receivers: [log]
+    message_arg: null
+    values_from: 0
+
+  - id: stdout
+    # Container stdout is collected into the same log pipeline as application logs.
+    kind: package
+    names: [Print, Printf, Println]
+    receivers: [fmt]
+    message_arg: null
+    values_from: 0
+    severity: low
+
+  - id: stdout
+    # Fprint* is a log line only when it writes to a log destination; `fmt.Fprintf(w, ...)` into an
+    # http.ResponseWriter or a strings.Builder answers a client or builds a string.
+    kind: package
+    names: [Fprint, Fprintf, Fprintln]
+    receivers: [fmt]
+    message_arg: null
+    writer_arg: 0
+    writers: [Stdout, Stderr, DefaultWriter, DefaultErrorWriter, log_file, log_writer]
+    values_from: 1
+    severity: low
+
+  - id: error-message
+    # An error built from a sensitive value is logged later via zap.Error(err) or `%v`.
+    # Wrap / Wrapf / WithMessage(f) are github.com/pkg/errors.
+    kind: package
+    names: [Errorf, New, Wrap, Wrapf, WithMessage, WithMessagef]
+    receivers: [fmt, errors]
+    message_arg: null
+    values_from: 0
+    severity: medium
+
+  - id: panic
+    # The panic value is printed to stderr and usually logged again by recovery middleware.
+    kind: function
+    names: [panic]
+    message_arg: null
+    values_from: 0
+    severity: medium
+
+  - id: otel-span
+    # Span attributes are exported to the tracing backend (Datadog APM) next to the logs.
+    kind: method
+    names: [SetAttributes]
+    receivers: [span]
+    message_arg: null
+    values_from: 0
+
+  - id: otel-span
+    # trace.WithAttributes carries attributes into Start, AddEvent and RecordError.
+    kind: package
+    names: [WithAttributes]
+    receivers: [trace]
+    message_arg: null
+    values_from: 0
+
+# A receiver is a logger by its name (the receivers of the rules above) or by evidence of what it is.
+# The value is the receiver word the matching rules are then chosen by.
+logger_types:                 # declared types, package-qualified
+  zap.Logger: zap
+  zap.SugaredLogger: sugar
+  logrus.Logger: logrus
+  logrus.Entry: entry
+  slog.Logger: slog
+  log.Logger: log
+  zerolog.Logger: zerolog
+  zerolog.Event: zerolog
+logger_constructors:          # package.Function, or a bare function name from any package
+  zap.New: zap
+  zap.NewExample: zap
+  zap.NewProduction: zap
+  zap.NewDevelopment: zap
+  zap.NewNop: zap
+  zap.L: zap
+  zap.S: sugar
+  logrus.New: logrus
+  logrus.StandardLogger: logrus
+  logrus.WithField: entry
+  logrus.WithFields: entry
+  logrus.WithError: entry
+  logrus.WithContext: entry
+  slog.New: slog
+  slog.Default: slog
+  slog.With: slog
+  log.New: log
+  log.Default: log
+  zerolog.New: zerolog
+  zerolog.Ctx: zerolog
+  FromContext: logger
+logger_conversions:           # methods that turn one kind of logger into another
+  Sugar: sugar
+  Desugar: zap
